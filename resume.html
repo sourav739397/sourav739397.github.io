@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sourav Mondal - Resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#dfe3e8;color:#17191d;font:15px/1.45 'Source Sans 3',system-ui,sans-serif;padding:24px 12px 100px}
+main{max-width:794px;margin:0 auto;background:#fff;padding:48px 56px}
+h1{margin:0;font-size:34px;line-height:1.15}
+h2{margin:20px 0 8px;font-size:17px;border-bottom:1.5px solid #17191d;padding-bottom:3px}
+p{margin:0 0 8px}
+a{color:#0b4a8f}a:focus-visible{outline:2px solid #0b4a8f;outline-offset:2px}
+.row{display:flex;justify-content:space-between;gap:16px}.row span{white-space:nowrap}
+ul{margin:0;padding-left:18px}li{margin-bottom:2px}
+button{display:block;margin:0 auto 16px;font:600 15px 'Source Sans 3',sans-serif;background:#17191d;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer}
+@media(max-width:600px){main{padding:28px 20px}}
+@page{size:A4;margin:14mm}
+@media print{body{background:#fff;padding:0}main{padding:0;max-width:none}button,a[href="index.html"]{display:none!important}a{color:#17191d}}
+</style>
+</head>
+<body>
+<button type="button" onclick="window.print()">Save as PDF</button>
+<main id="app"></main>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script>
+const P = window.PORTFOLIO, {esc, a, ordinal, num, links} = window.U;
+const best = [...P.contests].sort((x, y) => x.rank - y.rank).slice(0, 6);
+document.getElementById("app").innerHTML = `
+<h1>${esc(P.name)}</h1>
+<p>${esc(P.location)}<br>${links().map(l => a(l.url, l.url.replace(/^mailto:|^https:\/\/(www\.)?/g, ""))).join("&emsp;")}</p>
+<p>${esc(P.intro)}</p>
+<h2>Education</h2>
+<div class="row"><b>${esc(P.degree)}</b><span>${P.cgpa ? "CGPA " + esc(P.cgpa) : ""}</span></div>
+<p>${esc(P.school)}</p>
+<h2>Competitive programming</h2>
+<ul><li>${num(P.codeforces.solved)} problems solved on Codeforces; max rating ${P.codeforces.maxRating} (${esc(P.codeforces.maxRank)})</li>
+${best.map(c => `<li>${ordinal(c.rank)} place, ${a(c.url, c.name)}${c.team === "Individual" ? " (individual)" : " (team)"}</li>`).join("")}</ul>
+<h2>Projects</h2>
+${P.projects.map(p => `<p><b>${a(p.url, p.name)}</b> (${esc(p.tag)})<br>${esc(p.desc)}</p>`).join("")}
+<h2>Skills</h2>
+${Object.entries(P.skills).map(([k, v]) => `<div><b>${esc(k)}:</b> ${v.map(esc).join(", ")}</div>`).join("")}`;
+</script>
+</body>
+</html>

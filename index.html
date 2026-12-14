@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sourav Mondal, competitive programmer and CSE student in Khulna, Bangladesh.">
+<title>Sourav Mondal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{--ink:#f3e3c3;--hot:#ffb454;--dim:#a08d67;--bg:#17130d;--win:rgba(31,25,16,.93);--line:#4a3d25}
+body[data-theme=green]{--ink:#d6f5d6;--hot:#6ee787;--dim:#82a382;--bg:#0a130d;--win:rgba(17,29,20,.93);--line:#2c4a33}
+body[data-theme=blue]{--ink:#e0ecff;--hot:#7ab8ff;--dim:#8a9cbc;--bg:#0a101d;--win:rgba(18,26,44,.93);--line:#2c3d63}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 'IBM Plex Mono',ui-monospace,'DejaVu Sans Mono',monospace}
+#bg{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;height:100vh;height:100dvh;max-width:880px;margin:0 auto;padding:36px 14px;display:flex}
+.panel{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--win);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.title{display:flex;justify-content:space-between;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);color:var(--dim);font-size:13px}
+#screen{flex:1;overflow:auto;position:relative;padding:18px 18px 28px}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 18px}
+.hot{color:var(--hot)}.dim{color:var(--dim)}
+.fetch{display:flex;flex-wrap:wrap;gap:8px 32px;white-space:normal}
+.fetch pre{margin:0;color:var(--hot);font:600 15px/1.35 'IBM Plex Mono',ui-monospace,monospace}
+a{color:var(--hot)}a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+form{display:flex;gap:10px;align-items:baseline}
+label{color:var(--hot);white-space:nowrap}
+.field{position:relative;flex:1;min-width:0}
+input,#ghost{font:inherit;width:100%;padding:0;border:0;white-space:pre}
+input{position:relative;background:none;color:var(--ink);caret-color:var(--hot);outline:none}
+#ghost{position:absolute;inset:0;overflow:hidden;color:var(--dim);pointer-events:none}
+#ghost span{visibility:hidden}
+.cmds{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;border-top:1px solid var(--line)}
+button{font:inherit;font-size:13px;white-space:nowrap;background:none;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--hot);color:var(--hot)}
+@media(max-width:600px){main{padding:8px}body{font-size:14px}.host{display:none}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<main>
+<div class="panel">
+  <div class="title"><span id="who"></span><span>fish</span></div>
+  <div id="screen">
+    <div id="log" aria-live="polite"></div>
+    <form id="f"><label for="in">visitor<span class="host">@sourav</span> ~&gt;</label>
+      <div class="field"><div id="ghost" aria-hidden="true"></div><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false"></div></form>
+  </div>
+  <div class="cmds" id="cmds"></div>
+</div>
+</main>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script src="fx.js"></script>
+<script>
+const P = window.PORTFOLIO, {esc, a, ordinal, num, links} = window.U;
+const $ = id => document.getElementById(id);
+const log = $("log"), input = $("in"), ghost = $("ghost"), screen_ = $("screen");
+const dim = s => `<span class="dim">${s}</span>`, hot = s => `<span class="hot">${s}</span>`;
+const slug = s => s.toLowerCase().replace(/\s+/g, "-");
+const targets = Object.fromEntries([
+  ...links().map(l => [slug(l.label), l.url]),
+  ...P.projects.map(p => [slug(p.short), p.url]),
+  ...P.projects.filter(p => p.more).map(p => ["blog", p.more.url])
+]);
+const files = { "about.txt": "about", "projects": "projects", "contests.log": "contests", "judges.json": "judges", "skills.txt": "skills", "education.txt": "education", "contact.sh": "contact" };
+const themes = ["amber", "green", "blue"];
+const icpc = P.contests.filter(c => c.name.includes("ICPC")).sort((x, y) => x.rank - y.rank)[0];
+const past = [];
+let at = 0;
+
+const commands = {
+  help: ["show this list", () => Object.entries(commands).map(([k, [text]]) => `${hot(k.padEnd(11))} ${text}`).join("\n") + `\n\n${dim("Tab or → accepts a suggestion. ↑ and ↓ walk your history.")}`],
+  neofetch: ["summary card", () => `<div class="fetch"><pre aria-hidden="true"> ####  #   #
+#      ## ##
+ ###   # # #
+    #  #   #
+####   #   #</pre><div>${hot(esc(P.name))}<br>${dim("-".repeat(P.name.length))}<br>${[
+    ["OS", "Arch Linux"], ["Shell", "fish"], ["Editor", "VS Code"],
+    ["Languages", P.skills.Languages.join(", ")],
+    ["Codeforces", `${num(P.codeforces.solved)} solved, max ${P.codeforces.maxRating}`],
+    ...(icpc ? [["Best ICPC", `${ordinal(icpc.rank)}, ${icpc.name.replace("ICPC ", "")}`]] : []),
+    ["Location", P.location]
+  ].map(([k, v]) => `${hot(k)}: ${esc(v)}`).join("<br>")}</div></div>`],
+  about: ["who I am", () => esc(P.intro)],
+  projects: ["things I built", () => P.projects.map(p => `${a(p.url, p.name)} ${dim("[" + esc(p.tag) + "]")}\n  ${esc(p.desc)}${p.more ? "\n  " + a(p.more.url, p.more.label) : ""}`).join("\n\n")],
+  contests: ["contest ranks", () => P.contests.map(c => `${hot(ordinal(c.rank).padEnd(6))}${a(c.url, c.name)} ${dim(esc(c.team))}`).join("\n")],
+  judges: ["solved per judge", () => P.judges.map(j => `${a(j.url, j.name)}${" ".repeat(Math.max(1, 12 - j.name.length))}${num(j.solved)}`).join("\n") + `\n\n${dim(esc(P.judgesNote))}`],
+  skills: ["languages and tools", () => Object.entries(P.skills).map(([k, v]) => `${hot(esc(k))}: ${v.map(esc).join(", ")}`).join("\n")],
+  education: ["where I study", () => `${esc(P.degree)}\n${esc(P.school)}${P.cgpa ? "\nCGPA " + esc(P.cgpa) : ""}`],
+  contact: ["where to find me", () => links().map(l => a(l.url, l.label)).join("\n")],
+  resume: ["printable one-page CV", () => a("resume.html", "Open the résumé")],
+  ls: ["list files", () => Object.keys(files).join("   ")],
+  cat: ["read a file: cat about.txt", f => Object.hasOwn(files, f) ? commands[files[f]][1]() : `cat: ${esc(f || "")}: No such file. Try ls.`],
+  open: ["open a link: open github", name => {
+    if (!Object.hasOwn(targets, name)) return `open: choose one of: ${Object.keys(targets).map(esc).join(", ")}`;
+    window.open(targets[name], "_blank", "noopener");
+    return `Opening ${a(targets[name], name)}`;
+  }],
+  theme: ["amber, green or blue", name => {
+    if (!themes.includes(name)) return `theme: choose ${themes.join(", ")}`;
+    document.body.dataset.theme = name; readColor();
+    try { localStorage.setItem("theme", name); } catch (e) {}
+    return `Theme set to ${name}.`;
+  }],
+  history: ["what you typed", () => past.map(esc).join("\n")],
+  clear: ["empty the screen", () => ""]
+};
+const completions = [...Object.keys(commands), ...Object.keys(files).map(f => "cat " + f), ...Object.keys(targets).map(t => "open " + t), ...themes.map(t => "theme " + t), "sudo hire sourav"];
+
+function run(raw, remember = true) {
+  const line = raw.trim().replace(/\s+/g, " ").toLowerCase();
+  if (!line) return;
+  if (remember) { past.push(line); at = past.length; }
+  if (line === "clear") { log.innerHTML = ""; return; }
+  const [name, ...rest] = line.split(" ");
+  const body = line === "sudo hire sourav" ? `Good choice. Here is how to reach him:\n${commands.contact[1]()}`
+    : name === "sudo" ? "visitor is not in the sudoers file. Try: sudo hire sourav"
+    : Object.hasOwn(commands, name) ? commands[name][1](rest.join(" "))
+    : `fish: Unknown command: ${esc(name)}. Type help.`;
+  const block = document.createElement("div");
+  block.innerHTML = `<div>${hot("~&gt;")} ${esc(line)}</div><div class="out">${body}</div>`;
+  log.appendChild(block);
+  screen_.scrollTop = block.offsetTop - 10;
+}
+
+// Fish-style suggestion: history first, then known commands.
+function suggestion() {
+  const v = input.value;
+  return v ? [...past].reverse().concat(completions).find(c => c.startsWith(v) && c !== v) || "" : "";
+}
+function hint() {
+  const s = suggestion();
+  ghost.innerHTML = s ? `<span>${esc(input.value)}</span>${esc(s.slice(input.value.length))}` : "";
+}
+input.addEventListener("input", hint);
+input.addEventListener("keydown", e => {
+  const s = suggestion();
+  if (s && (e.key === "Tab" && !e.shiftKey || e.key === "ArrowRight" && input.selectionStart === input.value.length)) { e.preventDefault(); input.value = s; }
+  else if (e.key === "ArrowUp" && at > 0) { e.preventDefault(); input.value = past[--at]; }
+  else if (e.key === "ArrowDown" && at < past.length) { e.preventDefault(); input.value = past[++at] || ""; }
+  else return;
+  hint();
+});
+$("f").onsubmit = e => { e.preventDefault(); const v = input.value; input.value = ""; hint(); run(v); };
+$("cmds").innerHTML = ["about", "projects", "contests", "judges", "skills", "contact", "resume", "help", "clear"].map(c => `<button type="button">${c}</button>`).join("");
+document.querySelectorAll("#cmds button").forEach(b => b.onclick = () => run(b.textContent));
+screen_.addEventListener("click", e => { if (!e.target.closest("a") && !String(getSelection())) input.focus({ preventScroll: true }); });
+$("who").textContent = "visitor@sourav: ~";
+
+// Background: code symbols that light up around the mouse; click the empty space for a ripple.
+const S = 26, glyphs = "01{}[]<>;=+*&|#";
+let cols = 0, rows = 0, cell = [], heat, color = "#ffb454", now = 0, ripples = [];
+const readColor = () => { color = getComputedStyle(document.body).getPropertyValue("--hot").trim(); };
+const pick = () => glyphs[Math.floor(Math.random() * glyphs.length)];
+try { const t = localStorage.getItem("theme"); if (themes.includes(t)) document.body.dataset.theme = t; } catch (e) {}
+readColor();
+FX({
+  resize(w, h) {
+    const c = Math.ceil(w / S), r = Math.ceil(h / S);
+    if (c === cols && r <= rows) return;
+    cols = c; rows = r; cell = Array.from({ length: c * r }, pick); heat = new Float32Array(c * r);
+  },
+  press() { ripples.push(now); },
+  draw(g, w, h, m, t) {
+    if (ripples.length && ripples[0] > t) ripples = [];
+    now = t;
+    ripples = ripples.filter(start => t - start < 1400);
+    g.clearRect(0, 0, w, h);
+    g.font = "15px ui-monospace, 'DejaVu Sans Mono', monospace";
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color;
+    for (let i = 0; i < cell.length; i++) {
+      const x = (i % cols) * S + S / 2, y = Math.floor(i / cols) * S + S / 2;
+      const d = Math.hypot(x - m.x, y - m.y);
+      let target = m.on ? Math.max(0, 1 - d / 190) : 0;
+      for (const start of ripples) {
+        const age = t - start;
+        if (Math.abs(Math.hypot(x - m.x, y - m.y) - age * .55) < 26) target = Math.max(target, 1 - age / 1400);
+      }
+      heat[i] = Math.max(target, heat[i] * .92);
+      if (heat[i] > .25 && Math.random() < .07) cell[i] = pick();
+      g.globalAlpha = .09 + heat[i] * .9;
+      g.fillText(cell[i], x, y);
+    }
+    g.globalAlpha = 1;
+  }
+});
+
+run("neofetch", false);
+log.insertAdjacentHTML("beforeend", `<div class="out">${dim("Type help, or pick a command below.")}</div>`);
+if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
+</script>
+</body>
+</html>
